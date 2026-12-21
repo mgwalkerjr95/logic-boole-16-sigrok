@@ -52,7 +52,7 @@ jobs:
         with: {name: "${{ matrix.runner }}", path: dist}
       - run: |
           chmod +x dist/*.AppImage
-          (Xvfb :9 -screen 0 1280x800x24 & sleep 2)
+          (Xvfb :9 -screen 0 1280x800x24 2>/dev/null & sleep 2)
           export DISPLAY=:9 QPA=xcb SHOT="$PWD/linux/shot.sh"
           ./test.sh "$PWD"/dist/sigrok-cli-*.AppImage "$PWD"/dist/PulseView-*.AppImage
       - if: always()
