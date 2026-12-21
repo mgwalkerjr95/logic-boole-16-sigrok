@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=PulseView (Logic Boole 16)
+Comment=Logic analyzer software, with the Logic Boole 16 driver
+Exec=pulseview
+Icon=pulseview
+Categories=Development;Electronics;

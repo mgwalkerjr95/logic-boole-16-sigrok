@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=sigrok-cli (Logic Boole 16)
+Exec=sigrok-cli
+Icon=sigrok-cli
+Terminal=true
+Categories=Development;Electronics;

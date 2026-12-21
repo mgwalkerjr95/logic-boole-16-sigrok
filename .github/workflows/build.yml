@@ -1,0 +1,90 @@
+name: build
+on:
+  workflow_dispatch:
+    inputs:
+      linux: {type: boolean, default: true}
+      macos: {type: boolean, default: true}
+env:
+  DECODERS_WANTED: 131
+jobs:
+  linux:
+    if: inputs.linux
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:22.04          # its C library is old enough for every system named in the guide
+    defaults: {run: {shell: bash}}
+    steps:
+      - run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -q
+          apt-get install -qy git ca-certificates curl wget file patchelf desktop-file-utils gcc g++ make autoconf autoconf-archive \
+            automake libtool pkg-config libglib2.0-dev libzip-dev libusb-1.0-0-dev python3-dev doxygen libglibmm-2.4-dev \
+            qt6-base-dev libqt6svg6-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools qt6-wayland libgl1-mesa-dev \
+            libvulkan-dev libboost-dev libboost-filesystem-dev libboost-serialization-dev libboost-system-dev \
+            libboost-test-dev cmake ninja-build
+      - uses: actions/checkout@v4
+      - run: ./build.sh
+      - run: ./licenses.sh && linux/bundle.sh
+      - uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.runner }}", path: dist/*.AppImage, compression-level: 0}
+
+  linux-test:
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        system: ["debian:12", "debian:13", "ubuntu:22.04", "ubuntu:24.04", "fedora:latest"]
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.system }}
+    defaults: {run: {shell: bash}}
+    env: {APPIMAGE_EXTRACT_AND_RUN: 1}
+    steps:
+      - run: |                       # what every desktop has, and a screen to draw on
+          if command -v dnf; then dnf install -qy curl xorg-x11-server-Xvfb mesa-libGL mesa-libEGL fontconfig dejavu-sans-fonts ImageMagick procps-ng
+          else apt-get update -q; DEBIAN_FRONTEND=noninteractive apt-get install -qy ca-certificates curl xvfb libgl1 libegl1 \
+            libfontconfig1 fonts-dejavu-core imagemagick x11-apps; fi
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: "${{ matrix.runner }}", path: dist}
+      - run: |
+          chmod +x dist/*.AppImage
+          (Xvfb :9 -screen 0 1280x800x24 & sleep 2)
+          export DISPLAY=:9 QPA=xcb SHOT="$PWD/linux/shot.sh"
+          ./test.sh "$PWD"/dist/sigrok-cli-*.AppImage "$PWD"/dist/PulseView-*.AppImage
+      - if: always()
+        run: echo "name=$(echo '${{ matrix.runner }}-${{ matrix.system }}' | tr ':' '-')" >> $GITHUB_ENV
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "shot-${{ env.name }}", path: shot.png, if-no-files-found: ignore}
+
+  macos:
+    if: inputs.macos
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env: {HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_INSTALL_CLEANUP: 1, HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1}
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install -q autoconf automake libtool pkg-config glib libzip libusb python doxygen glibmm@2.66 qtbase qtsvg qttools boost cmake ninja || brew install -q autoconf automake libtool pkg-config glib libzip libusb python doxygen glibmm@2.66 qt boost cmake ninja
+      - run: ./build.sh
+      - run: ./licenses.sh && python3 macos/bundle.py
+      - name: Test with Homebrew and the build folder out of reach
+        run: |
+          mkdir "$RUNNER_TEMP/try" && ditto -x -k dist/*.zip "$RUNNER_TEMP/try"
+          sudo mv prefix prefix.away
+          if [ -d /opt/homebrew ]; then sudo mv /opt/homebrew /opt/homebrew.away; else sudo mv /usr/local/Cellar /usr/local/Cellar.away; sudo mv /usr/local/opt /usr/local/opt.away; fi
+          SHOT="/usr/sbin/screencapture -x $PWD/shot.png" QPA=cocoa ./test.sh "$RUNNER_TEMP"/try/PulseView-LB16.app/Contents/MacOS/{sigrok-cli,pulseview}
+          codesign --verify --deep --strict "$RUNNER_TEMP/try/PulseView-LB16.app"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "${{ matrix.runner }}", path: "dist/*.zip", compression-level: 0}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "shot-${{ matrix.runner }}", path: shot.png, if-no-files-found: ignore}

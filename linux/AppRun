@@ -1,0 +1,10 @@
+#!/bin/sh
+# Starts the program with this AppImage's own Python, decoders and FPGA design
+here=$(dirname "$(readlink -f "$0")")
+export PYTHONHOME=$here/usr PYTHONDONTWRITEBYTECODE=1
+unset PYTHONPATH
+export SIGROKDECODE_DIR=${SIGROKDECODE_DIR:-$here/usr/share/libsigrokdecode/decoders}
+export SIGROK_FIRMWARE_DIR=${SIGROK_FIRMWARE_DIR:-$here/usr/share/sigrok-firmware}
+if [ "$1" = --udev-rule ]; then cat "$here/60-logic-boole.rules"; exit; fi
+"$here/get-firmware.sh"
+exec "$here/usr/bin/@PROGRAM@" "$@"

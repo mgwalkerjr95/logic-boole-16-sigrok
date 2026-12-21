@@ -1,0 +1,10 @@
+src/
+prefix/
+build-pv/
+dist/
+tools/
+AppDir-*/
+licenses/
+*.iconset/
+linux/AppRun.*
+*.log
