@@ -33,7 +33,7 @@ make_one() {   # program desktop-file icon output extra-linuxdeploy-arguments
         -l "$(lib libusb-1.0.so.0)" -l "$(lib libffi.so.8)" -l "$(lib libexpat.so.1)" "${@:4}"
     echo "$prog expects these from the system:"
     find $d/usr -type f \( -name '*.so*' -o -path '*/bin/*' \) -exec patchelf --print-needed {} + 2>/dev/null | sort -u \
-        | while read n; do [ -e $d/usr/lib/$n ] || echo "    $n"; done
+        | while read n; do [ -e $d/usr/lib/$n ] || echo "    $n"; done || true
     appimagetool-$arch.AppImage --no-appstream $d dist/$3
 }
 make_one pulseview linux/pulseview.desktop src/pulseview/icons/pulseview.svg PulseView-LB16-$VERSION-linux-$arch.AppImage \
