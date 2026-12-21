@@ -30,9 +30,13 @@ make_one() {   # program desktop-file icon output extra-linuxdeploy-arguments
     cp -r licenses $d/usr/share/licenses; cp get-firmware.sh linux/60-logic-boole.rules $d/
     sed "s/@PROGRAM@/$prog/" linux/AppRun > linux/AppRun.$prog; chmod +x linux/AppRun.$prog $d/get-firmware.sh
     linuxdeploy-$arch.AppImage --appdir $d -e prefix/bin/$prog -d $1 -i $2 --custom-apprun linux/AppRun.$prog \
-        -l "$(lib libusb-1.0.so.0)" -l "$(lib libffi.so.8)" "${@:4}"          # linuxdeploy leaves libusb out by itself
+        -l "$(lib libusb-1.0.so.0)" -l "$(lib libffi.so.8)" -l "$(lib libexpat.so.1)" "${@:4}"
+    echo "$prog expects these from the system:"
+    find $d/usr -type f \( -name '*.so*' -o -path '*/bin/*' \) -exec patchelf --print-needed {} + 2>/dev/null | sort -u \
+        | while read n; do [ -e $d/usr/lib/$n ] || echo "    $n"; done
     appimagetool-$arch.AppImage --no-appstream $d dist/$3
 }
-make_one pulseview linux/pulseview.desktop src/pulseview/icons/pulseview.svg PulseView-LB16-$VERSION-linux-$arch.AppImage --plugin qt
+make_one pulseview linux/pulseview.desktop src/pulseview/icons/pulseview.svg PulseView-LB16-$VERSION-linux-$arch.AppImage \
+    -l "$(lib libOpenGL.so.0)" --plugin qt
 make_one sigrok-cli linux/sigrok-cli.desktop linux/sigrok-cli.svg sigrok-cli-LB16-$VERSION-linux-$arch.AppImage
 ls -la dist
