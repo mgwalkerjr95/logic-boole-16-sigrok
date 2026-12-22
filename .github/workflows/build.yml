@@ -68,17 +68,14 @@ jobs:
       matrix:
         runner: [macos-15, macos-15-intel]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
-    env: {HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_INSTALL_CLEANUP: 1, HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: brew install -q autoconf automake libtool pkg-config glib libzip libusb python doxygen glibmm@2.66 qtbase qtsvg qttools boost cmake ninja || brew install -q autoconf automake libtool pkg-config glib libzip libusb python doxygen glibmm@2.66 qt boost cmake ninja
-      - run: ./build.sh
-      - run: ./licenses.sh && python3 macos/bundle.py
+      - run: macos/packages.sh $(uname -m) -c './build.sh && ./licenses.sh && python3 macos/bundle.py'
       - name: Test with Homebrew and the build folder out of reach
         run: |
           mkdir "$RUNNER_TEMP/try" && ditto -x -k dist/*.zip "$RUNNER_TEMP/try"
-          sudo mv prefix prefix.away
+          sudo mv prefix prefix.away; sudo mv tools tools.away
           if [ -d /opt/homebrew ]; then sudo mv /opt/homebrew /opt/homebrew.away; else sudo mv /usr/local/Cellar /usr/local/Cellar.away; sudo mv /usr/local/opt /usr/local/opt.away; fi
           SHOT="/usr/sbin/screencapture -x $PWD/shot.png" QPA=cocoa ./test.sh "$RUNNER_TEMP"/try/PulseView-LB16.app/Contents/MacOS/{sigrok-cli,pulseview}
           codesign --verify --deep --strict "$RUNNER_TEMP/try/PulseView-LB16.app"

@@ -7,7 +7,10 @@ cd "$(dirname "$0")"; here=$PWD; prefix=$here/prefix
 jobs=$(getconf _NPROCESSORS_ONLN)
 export PKG_CONFIG_PATH=$prefix/lib/pkgconfig:${PKG_CONFIG_PATH:-}
 qt=""
-if [ "$(uname)" = Darwin ]; then
+if [ -n "${CONDA_PREFIX:-}" ]; then                 # macos/packages.sh made this one
+    export PKG_CONFIG_PATH=$PKG_CONFIG_PATH:$CONDA_PREFIX/lib/pkgconfig; qt=";$CONDA_PREFIX"
+    export LDFLAGS="-Wl,-rpath,$CONDA_PREFIX/lib"; rpath=" $LDFLAGS"
+elif [ "$(uname)" = Darwin ]; then
     export PKG_CONFIG_PATH=$PKG_CONFIG_PATH:$(brew --prefix glibmm@2.66)/lib/pkgconfig:$(brew --prefix libsigc++@2)/lib/pkgconfig
     qt=";$(brew --prefix qt);$(brew --prefix)"
 fi
@@ -26,7 +29,7 @@ fetch pulseview $PULSEVIEW_REPO $PULSEVIEW
     --without-libserialport --without-libftdi --without-libhidapi --without-libbluez --without-libnettle \
     --without-librevisa --without-libgpib --without-libieee1284 && make -j$jobs && make install)
 (cd src/libsigrokdecode && ./autogen.sh && ./configure --prefix=$prefix && make -j$jobs && make install)
-(cd src/sigrok-cli && ./autogen.sh && ./configure --prefix=$prefix LDFLAGS="-Wl,-rpath,$prefix/lib" \
+(cd src/sigrok-cli && ./autogen.sh && ./configure --prefix=$prefix LDFLAGS="-Wl,-rpath,$prefix/lib${rpath:-}" \
     && make -j$jobs && make install)
 cmake -S src/pulseview -B build-pv -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$prefix \
     -DCMAKE_PREFIX_PATH="$prefix$qt" -DCMAKE_INSTALL_RPATH=$prefix/lib -DDISABLE_WERROR=TRUE -DENABLE_TESTS=FALSE

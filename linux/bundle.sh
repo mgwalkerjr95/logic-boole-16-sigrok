@@ -37,6 +37,6 @@ make_one() {   # program desktop-file icon output extra-linuxdeploy-arguments
     appimagetool-$arch.AppImage --no-appstream $d dist/$3
 }
 make_one pulseview linux/pulseview.desktop src/pulseview/icons/pulseview.svg PulseView-LB16-$VERSION-linux-$arch.AppImage \
-    -l "$(lib libOpenGL.so.0)" --plugin qt
+    -l "$(lib libOpenGL.so.0)" -l "$(lib libgpg-error.so.0)" -l "$(lib libcom_err.so.2)" --plugin qt
 make_one sigrok-cli linux/sigrok-cli.desktop linux/sigrok-cli.svg sigrok-cli-LB16-$VERSION-linux-$arch.AppImage
 ls -la dist
