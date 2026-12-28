@@ -1,7 +1,7 @@
 # What the downloads are built from.  Change these and VERSION together.
-VERSION=1
+VERSION=2
 LIBSIGROK_REPO=https://github.com/mgwalkerjr95/libsigrok
-LIBSIGROK=0519d77332b29b43a1c9286c86830aa59a54f67b
+LIBSIGROK=5f521a54c82fb0f0e13a80011176e602d494589d
 DECODERS_REPO=https://github.com/sigrokproject/libsigrokdecode
 DECODERS=71f451443029322d57376214c330b518efd84f88
 CLI_REPO=https://github.com/sigrokproject/sigrok-cli
